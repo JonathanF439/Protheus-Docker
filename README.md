@@ -244,6 +244,51 @@ docker compose -f docker-compose-postgresql.yaml --profile with-rest --profile w
     *   **Credenciais:**
         *   **Usuário:** `admin`
         *   **Senha:** ` ` *(1 Espaço em branco)*
+    *   **Empresa:** `99`
+    *   **Filial:** `01`
+    *   **Programa Inicial:** `SIGAMDI` *(menu principal)* ou `SIGACFG` *(configurador)*
+
+---
+
+## 🔧 Recriando o Ambiente / Troubleshooting de Autenticação
+
+### Erro: "Usuário não autenticado"
+
+Caso ao tentar logar apareça a mensagem **"Usuário não autenticado"**, o banco de dados pode estar corrompido ou os dados do usuário inconsistentes. Siga os passos abaixo para recriar o ambiente do zero:
+
+> **Atenção:** Este procedimento apaga todos os dados do banco Protheus. Use apenas em ambientes de desenvolvimento.
+
+**1. Pare e remova os containers:**
+```bash
+docker stop totvs_appserver totvs_dbaccess totvs_mssql totvs_licenseserver
+docker rm totvs_appserver totvs_dbaccess totvs_mssql totvs_licenseserver
+```
+
+**2. Remova o volume do banco de dados:**
+```bash
+docker volume rm totvs-protheus-in-docker_totvs_mssql_data
+```
+> Para PostgreSQL, substitua por: `docker volume rm totvs-protheus-in-docker_totvs_postgres_data`
+
+**3. Suba os containers novamente:**
+```bash
+docker compose -f docker-compose-mssql.yaml -p totvs up -d
+```
+> O container do banco irá restaurar automaticamente o backup embutido na imagem (`data.tar.gz`), recriando o usuário padrão.
+
+**4. Aguarde todos os serviços ficarem `healthy`:**
+```bash
+docker ps --filter "name=totvs_" --format "table {{.Names}}\t{{.Status}}"
+```
+
+**5. Acesse com as credenciais padrão:**
+- Usuário: `admin` | Senha: ` ` *(1 espaço em branco)* | Empresa: `99` | Filial: `01`
+
+### Erro: "Checksum do administrador foi violado"
+
+Este erro aparece quando os dados do usuário no banco são alterados diretamente via SQL sem recalcular o checksum interno do Protheus. **Não edite os campos da tabela `SYS_USR` diretamente.**
+
+A solução é recriar o volume conforme os passos acima.
 
 ---
 
